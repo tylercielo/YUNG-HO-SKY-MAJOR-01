@@ -198,6 +198,18 @@
   .ordtog .seg button{flex:1;border:none;background:none;border-radius:9px;padding:8px 4px;font-family:'Jost',sans-serif;font-size:12px;font-weight:500;color:var(--steel);cursor:pointer;transition:.15s;}
   .ordtog .seg button.on{background:var(--flare);color:#fff;font-weight:600;}
   .ordtog .ordhint{font-size:11.5px;color:var(--dim);margin-top:6px;line-height:1.4;}
+  .day.dayauto{background:linear-gradient(160deg,#FFFFFF,#FBE6EC);border-color:var(--flare);}
+  .day.dayauto .n{color:var(--flare);letter-spacing:.06em;}
+  .day.dayauto.on{background:var(--flare);}
+  .autohead{margin:12px 0 4px;padding:13px 14px;border-radius:13px;background:rgba(210,128,154,.07);border:1px solid rgba(210,128,154,.3);}
+  .autohead .ah-top{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .autohead .ah-top .eyebrow{margin:0;}
+  .autohead #autoNew{background:#fff;border:1px solid rgba(210,128,154,.45);color:var(--volt);border-radius:9px;padding:6px 11px;font-family:'Jost';font-size:12px;font-weight:600;cursor:pointer;flex-shrink:0;}
+  .autohead .ah-txt{font-size:13.5px;color:var(--paper);margin-top:7px;line-height:1.5;}
+  .autohead .ah-txt b{font-weight:600;}
+  .autohead .ah-n{font-family:'Jost',monospace;font-size:11.5px;color:var(--flare);font-weight:700;}
+  .ex .pres .avar{color:var(--volt);font-weight:700;}
+  .autohead .ah-sub{font-size:11.5px;color:var(--dim);margin-top:4px;line-height:1.4;}
   .day{background:var(--grad-tile);border:1px solid rgba(60,100,150,.5);border-radius:11px;padding:10px 3px;cursor:pointer;text-align:center;transition:.15s;box-shadow:var(--shadow-tile), var(--hi);}
   .day .n{font-family:'Jost',monospace;font-size:10px;color:var(--dim);letter-spacing:.1em;}
   .day .t{font-size:12px;font-weight:700;margin-top:2px;}
@@ -644,7 +656,7 @@
 
   <div class="foot">
     A recomp is slow on the scale and visible everywhere else. The log, your lifts and the weekly photo are how you'll see it happening.
-    <div style="margin-top:14px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--steel);">build 25 · recomp</div>
+    <div style="margin-top:14px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--steel);">build 26 · for you</div>
   </div>
 </div>
 
@@ -661,7 +673,7 @@ async function load(){
     else { const v=localStorage.getItem(KEY); if(v) S=JSON.parse(v); }
   }catch(e){}
   migrate();
-  if(!S.workouts.find(d=>d.id===day)) day=S.workouts[0].id;
+  if(day!==AUTO && !S.workouts.find(d=>d.id===day)) day=S.workouts[0].id;
   boot();
 }
 /* ---- data migration: upgrades any older saved shape in place. Nothing is ever deleted. ---- */
@@ -819,12 +831,12 @@ function patchExerciseOptions(){
     ]});
   }
 }
-async function save(){
+async function save(quiet){
   try{
     const j=JSON.stringify(S);
     if(window.storage) await window.storage.set(KEY,j);
     else localStorage.setItem(KEY,j);
-    toast();
+    if(!quiet) toast();
   }catch(e){}
 }
 let toastTimer;
@@ -896,7 +908,7 @@ function dayPhrase(iso){
 }
 function sessionDates(){ return [...new Set((S.sessions||[]).map(s=>s.date))].sort(); }
 function sessLabel(iso){
-  return [...new Set((S.sessions||[]).filter(s=>s.date===iso).map(s=>(S.workouts.find(w=>w.id===s.day)||{}).label||s.day))].join(' + ');
+  return [...new Set((S.sessions||[]).filter(s=>s.date===iso).map(s=>s.day===AUTO?'session':dayLabel(s.day)))].join(' + ');
 }
 
 /* back recovery: a check the day after a session, and advice that holds until the next session */
@@ -1081,13 +1093,126 @@ const DEFAULT_W=[
   {id:'k5',nm:'Pallof press',pr:'3 × 10–12 ea',cue:'Anti-rotation — the money core lift for a healthy spine. Cable at chest height, stand side-on, press straight out and resist the pull trying to twist you. Brace; don\'t let your torso rotate.'}]}
 ];
 // live workouts live in S.workouts (seeded from DEFAULT_W on first run); dayObj() resolves the current day
-function dayObj(){ return S.workouts.find(d=>d.id===day) || S.workouts[0]; }
-let day='push';
+function dayObj(){
+  if(day===AUTO){
+    const p=autoPlan();
+    const ex=p.items.map(it=>{ const e=findEx(it.d,it.id); if(e && it.v && sel[e.id]===undefined) sel[e.id]=it.v; return e; }).filter(Boolean);
+    return {id:AUTO,label:'For you',ex};
+  }
+  return S.workouts.find(d=>d.id===day) || S.workouts[0];
+}
+let day='auto';   // open on today's generated session
+/* ===== FOR YOU: a session built each day from your muscle gaps ===== */
+const AUTO='auto';
+const AUTO_TARGET=10;               // weekly sets per muscle the planner fills toward
+const AUTO_MAX_EX=6, AUTO_MAX_SETS=18;
+function dayLabel(id){ return id===AUTO ? 'For you' : ((S.workouts.find(w=>w.id===id)||{}).label||id); }
+function findEx(dId,id){ const d=S.workouts.find(x=>x.id===dId); return d ? (d.ex||[]).find(e=>e.id===id) : null; }
+// muscles an exercise trains with a given variation picked (same rules as the weekly volume count)
+function musFor(e,vlabel){
+  const base=EX_MUSCLES[(e.nm||'').trim().toLowerCase()] || inferMuscles(e.nm);
+  if(!base) return null;
+  const vl=(vlabel||'').toLowerCase();
+  const delt=VAR_MUSCLE[vl]; if(delt) return {m:(delt.m||[]).slice(), s:(delt.s||[]).slice()};
+  const reg=k=>k==='chest' ? (CHEST_REGION[vl]||'chestMid') : k;
+  return {m:(base.m||[]).map(reg), s:(base.s||[]).map(reg)};
+}
+function seeded(seed){ let x=(seed*7919)%233280||1; return ()=>{ x=(x*9301+49297)%233280; return x/233280; }; }
+function buildAutoPlan(seed,keep){
+  seed=seed||1; keep=keep||[];
+  const week=muscleVolume(7).totals, recent=muscleVolume(2).totals;
+  const backOn=!!(S.settings&&S.settings.backMode);
+  const resting=new Set(Object.keys(MUSCLES).filter(k=>(recent[k]||0)>=4));   // hit hard in the last 2 days → let it recover
+  const def={}; Object.keys(MUSCLES).forEach(k=>def[k]= resting.has(k) ? 0 : Math.max(0,AUTO_TARGET-(week[k]||0)));
+  const startDef={...def};
+  // every exercise in your program, once per name, with each variation as its own option
+  const cands=[], seen=new Set();
+  S.workouts.forEach(d=>(d.ex||[]).forEach(e=>{
+    const key=(e.nm||'').trim().toLowerCase(); if(!key||seen.has(key)) return; seen.add(key);
+    prepEx(e);
+    let opts = e.v ? e.v.filter(o=>o!=='Left'&&o!=='Right') : [null];
+    if(!opts.length) opts=[e.v[0]];
+    opts.forEach(v=>{ const m=musFor(e,v); if(m&&m.m.length) cands.push({d:d.id,e,v,m}); });
+  }));
+  const rnd=seeded(seed), jit=cands.map(()=> seed>1 ? 0.65+rnd()*0.7 : 1);   // "New mix" shuffles near-ties
+  const picked=[], used=new Set(), perMuscle={}, hitPrimary=new Set();
+  const maxCompounds = backOn ? 2 : 3;     // keep the day mostly isolation — kinder to the back and still close to failure
+  let sets=0, compounds=0;
+  const take=c=>{
+    const n=plannedSets(c.e);
+    c.m.m.forEach(k=>{ if((def[k]||0)>0) hitPrimary.add(k); def[k]=Math.max(0,(def[k]||0)-n); perMuscle[k]=(perMuscle[k]||0)+1; });
+    if(c.e.kind==='compound') compounds++;
+    c.m.s.forEach(k=>{ def[k]=Math.max(0,(def[k]||0)-n*0.5); });
+    used.add(c.e.id); picked.push({d:c.d,id:c.e.id,v:c.v}); sets+=n;
+  };
+  // lifts already logged in today's For-you session stay put
+  keep.forEach(it=>{ const c=cands.find(x=>x.e.id===it.id && x.v===it.v) || cands.find(x=>x.e.id===it.id); if(c && !used.has(c.e.id)) take(c); });
+  while(picked.length<AUTO_MAX_EX && sets<AUTO_MAX_SETS){
+    let best=null, bs=0;
+    cands.forEach((c,i)=>{
+      if(used.has(c.e.id)) return;
+      if(c.m.m.some(k=>(perMuscle[k]||0)>=2)) return;            // two lifts per muscle is plenty for one session
+      if(c.m.m.every(k=>resting.has(k))) return;
+      if(c.e.kind==='compound' && compounds>=maxCompounds) return;
+      const n=plannedSets(c.e);
+      // the emptier a muscle is this week, the more each set toward it is worth
+      const w=k=>0.4+(def[k]||0)/AUTO_TARGET;
+      let s=0;
+      c.m.m.forEach(k=>{ s+=Math.min(def[k]||0,n)*w(k); });
+      c.m.s.forEach(k=>{ s+=0.5*Math.min(def[k]||0,n*0.5)*w(k); });
+      if(backOn && c.e.kind==='compound' && !isMachine(c.e)) s*=0.35;   // spine-loading lifts only if nothing kinder fits
+      if(c.e.timed) s*=0.6;
+      s*=jit[i];
+      if(s>bs){ bs=s; best=c; }
+    });
+    if(!best || bs<1) break;
+    take(best);
+  }
+  const focus=[...hitPrimary].sort((a,b)=>(week[a]||0)-(week[b]||0));
+  const wk={}; Object.keys(MUSCLES).forEach(k=>wk[k]=week[k]||0);
+  return {date:tk(), seed, items:picked, focus, resting:[...resting], week:wk};
+}
+function autoPlan(){
+  const p=S.autoPlan;
+  const broken = p && p.items && p.items.length && !p.items.some(it=>findEx(it.d,it.id));
+  if(!p || p.date!==tk() || broken){
+    S.autoPlan=buildAutoPlan(1, autoLogged());
+    save(true);
+  }
+  return S.autoPlan;
+}
+function autoLogged(){
+  const s=S.sessions.find(x=>x.key===tk()+'|'+AUTO);
+  return s ? s.entries.map(en=>{ const st=(en.sets||[]).find(x=>x.t); return {id:en.id, v:st?st.t:null}; }) : [];
+}
+function newAutoMix(){
+  const old=S.autoPlan||{items:[]};
+  const kept=new Set(autoLogged().map(k=>k.id));
+  old.items.forEach(it=>{ if(!kept.has(it.id)) delete sel[it.id]; });
+  S.autoPlan=buildAutoPlan((old.seed||1)+1, autoLogged());
+  save(true); renderEx();
+}
+function autoHeadHTML(p,list){
+  const sets=list.reduce((a,e)=>a+plannedSets(e),0);
+  const fmt=v=>Number.isInteger(v)?v:v.toFixed(1);
+  if(!list.length){
+    return `<div class="autohead"><div class="ah-top"><span class="eyebrow">From your last 7 days</span></div>
+      <div class="ah-txt">Every muscle is at ~${AUTO_TARGET} sets this week${p.resting.length?' or still recovering':''}. Take the rest, or log a cardio day.</div></div>`;
+  }
+  return `<div class="autohead">
+    <div class="ah-top"><span class="eyebrow">From your last 7 days</span><button id="autoNew">↻ New mix</button></div>
+    <div class="ah-txt">Going after ${p.focus.slice(0,5).map(k=>`<b>${MUSCLES[k]}</b> <span class="ah-n">${fmt(p.week[k]||0)}</span>`).join(' · ')}</div>
+    ${p.resting.length?`<div class="ah-sub">Resting — hit hard in the last 2 days: ${p.resting.map(k=>MUSCLES[k]).join(', ')}</div>`:''}
+    <div class="ah-sub">${list.length} lifts · about ${sets} sets. Numbers are sets this week.</div>
+  </div>`;
+}
+
 let wEdit=false;
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function initEditToggle(){
   document.getElementById('wEditBtn').addEventListener('click',()=>{
     wEdit=!wEdit;
+    if(wEdit && day===AUTO) day=S.workouts[0].id;   // the For-you day is generated; edit the real days
     const b=document.getElementById('wEditBtn');
     b.classList.toggle('on',wEdit); b.textContent=wEdit?'Done':'Edit';
     document.getElementById('trainSub').style.display=wEdit?'none':'';
@@ -1101,7 +1226,7 @@ let sessOpen={}; // which log sessions are expanded
 
 function renderDays(){
   const dd=document.getElementById('days');
-  dd.innerHTML=S.workouts.map((d,i)=>
+  dd.innerHTML=(wEdit?'':`<button class="day dayauto ${day===AUTO?'on':''}" data-k="${AUTO}"><div class="n">✦ today</div><div class="t">For you</div></button>`)+S.workouts.map((d,i)=>
     `<button class="day ${d.id===day?'on':''}" data-k="${d.id}"><div class="n">${String(i+1).padStart(2,'0')}</div><div class="t">${d.label}</div></button>`
   ).join('') + (wEdit?`<button class="day dayadd" id="dayAdd"><div class="n">＋</div><div class="t">Day</div></button>`:'');
   dd.querySelectorAll('.day[data-k]').forEach(b=>b.addEventListener('click',()=>{day=b.dataset.k;renderDays();renderEx();}));
@@ -1402,7 +1527,8 @@ function renderEx(){
   }
 
   const backOn=!!(S.settings&&S.settings.backMode);
-  el.innerHTML=orderList(list).map(e=>{
+  const autoHead = day===AUTO ? autoHeadHTML(S.autoPlan,list) : '';
+  el.innerHTML=autoHead + (orderList(list).map(e=>{
     const mine=todaySets(e.id), prev=lastSets(e.id);
     const val = prev ? setStr(prev) : 'first time — set the bar';
     const plan=plannedSets(e);
@@ -1416,7 +1542,7 @@ function renderEx(){
     const badges = `<span class="kb">${e.kind}</span>${backOn&&e.kind==='compound'?'<span class="kb light">light only</span>':''}`;
     return `<div class="ex ${isOpen?'open':''}" data-ex="${e.id}">
       <div class="exhead" data-toggle="${e.id}">
-        <div class="exhead-main"><span class="nmrow"><span class="nm">${e.nm}</span>${badges}</span><span class="pres">${presText(e)}</span></div>
+        <div class="exhead-main"><span class="nmrow"><span class="nm">${e.nm}</span>${badges}</span><span class="pres">${presText(e)}${day===AUTO&&e.v&&sel[e.id]?` · <b class="avar">${sel[e.id]}</b>`:''}</span></div>
         ${mine.length?`<span class="doneb">✓ ${mine.length}/${sided(mine)?plan*2:plan}</span>`:''}
         <span class="chev">▾</span>
       </div>
@@ -1449,7 +1575,8 @@ function renderEx(){
       </div>
       </div>
     </div>`;
-  }).join('') || '<div class="empty">No exercises on this day yet. Tap Edit to add some.</div>';
+  }).join('') || (day===AUTO ? '' : '<div class="empty">No exercises on this day yet. Tap Edit to add some.</div>'));
+  const an=document.getElementById('autoNew'); if(an) an.addEventListener('click',newAutoMix);
 
   el.querySelectorAll('.exhead').forEach(h=>h.addEventListener('click',()=>{
     const id=h.dataset.toggle;
@@ -1854,7 +1981,7 @@ function renderHistory(){
     out+=`<div class="sess ${so?'open':''}">
       <div class="sh" data-toggle="${s.key}">
         <span class="sd">${dLabel}</span>
-        <span class="sday" style="background:${dayColor(s.day)}">${(S.workouts.find(d=>d.id===s.day)||{}).label||s.day}</span>
+        <span class="sday" style="background:${dayColor(s.day)}">${dayLabel(s.day)}</span>
         <span class="scount">${nEx}</span>
         <span class="stime">${t}</span>
         <span class="chev">▾</span>
@@ -2064,7 +2191,7 @@ function goToEx(foundDay,foundId){
 }
 
 /* colour each workout type distinctly on the day map */
-const DAY_COLORS={push:'#E8A44C', pull:'#5EA9DB', legs:'#5FBE8C', taper:'#B57FD6', core:'#E8926A'};
+const DAY_COLORS={push:'#E8A44C', pull:'#5EA9DB', legs:'#5FBE8C', taper:'#B57FD6', core:'#E8926A', auto:'#D2809A'};
 const DAY_FALLBACK=['#F5B78C','#B7A8F0','#7FD8C8','#F09CC0','#C7D66E'];
 function dayColor(id){
   if(DAY_COLORS[id]) return DAY_COLORS[id];
@@ -2182,7 +2309,8 @@ function renderWorkoutDays(){
   }).join('');
   const leg=document.getElementById('wdLegend');
   if(leg){
-    leg.innerHTML = (S.workouts||[]).map(w=>`<span><i class="sw" style="background:${dayColor(w.id)}"></i>${w.label}</span>`).join('')
+    leg.innerHTML = ((S.sessions||[]).some(s=>s.day===AUTO)?`<span><i class="sw" style="background:${dayColor(AUTO)}"></i>For you</span>`:'')
+      + (S.workouts||[]).map(w=>`<span><i class="sw" style="background:${dayColor(w.id)}"></i>${w.label}</span>`).join('')
       + `<span><i class="sw g-cardio"></i>cardio</span><span><i class="sw g-none"></i>rest</span>`;
   }
   const detail=document.getElementById('wdDetail');
@@ -2194,7 +2322,7 @@ function renderWorkoutDays(){
       else detail.innerHTML=`${lbl} · <span class="miss">rest / off</span>`;
       return;
     }
-    const labels=[...new Set(x.sess.map(s=>(S.workouts.find(w=>w.id===s.day)||{}).label||s.day))].join(' + ');
+    const labels=[...new Set(x.sess.map(s=>dayLabel(s.day)))].join(' + ');
     const sets=x.sess.reduce((a,s)=>a+(s.entries||[]).reduce((b,e)=>b+(e.sets?e.sets.length:0),0),0);
     const extra = x.active ? ` <span class="miss">+ cardio</span>` : '';
     detail.innerHTML=`${lbl} · <b>${labels}</b> · ${sets} set${sets===1?'':'s'}${extra}`;
@@ -2257,7 +2385,8 @@ function initBackup(){
       if(typeof data!=='object'||!data) throw new Error('bad');
       S=data;
       migrate();
-      if(!S.workouts.find(d=>d.id===day)) day=S.workouts[0].id;
+      if(day!==AUTO && !S.workouts.find(d=>d.id===day)) day=S.workouts[0].id;
+      delete S.autoPlan;
       save();
       renderAll();
       document.getElementById('bkText').value=''; document.getElementById('bkImport').classList.remove('show');
