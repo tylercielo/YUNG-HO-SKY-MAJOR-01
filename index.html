@@ -210,6 +210,42 @@
   .autohead .ah-n{font-family:'Jost',monospace;font-size:11.5px;color:var(--flare);font-weight:700;}
   .ex .pres .avar{color:var(--volt);font-weight:700;}
   .autohead .ah-sub{font-size:11.5px;color:var(--dim);margin-top:4px;line-height:1.4;}
+  [data-m]{cursor:pointer;}
+  .exmus .mt[data-m]:active,.mtap:active{opacity:.6;}
+  .mtap{border-bottom:1px dotted rgba(176,96,122,.55);}
+  .mrow[data-m]:active{opacity:.6;}
+  .mrow .mn{text-decoration:underline dotted rgba(131,113,122,.5);text-underline-offset:3px;}
+  body.noscroll{overflow:hidden;}
+  #msheet{position:fixed;inset:0;z-index:120;pointer-events:none;}
+  #msheet .ms-back{position:absolute;inset:0;background:rgba(59,44,51,.28);opacity:0;transition:opacity .2s;}
+  #msheet .ms-panel{position:absolute;left:0;right:0;bottom:0;max-width:600px;margin:0 auto;max-height:78vh;overflow-y:auto;background:#FFFDFD;border-radius:20px 20px 0 0;
+    padding:8px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px -10px rgba(150,90,110,.35);transform:translateY(100%);transition:transform .25s cubic-bezier(.2,.8,.2,1);}
+  #msheet.show{pointer-events:auto;}
+  #msheet.show .ms-back{opacity:1;}
+  #msheet.show .ms-panel{transform:none;}
+  @media (prefers-reduced-motion:reduce){#msheet .ms-panel,#msheet .ms-back{transition:none;}}
+  .ms-grab{width:38px;height:4px;border-radius:4px;background:var(--edge);margin:4px auto 12px;}
+  .ms-head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--edge);}
+  .ms-title{font-size:24px;font-weight:300;line-height:1.15;}
+  .ms-vol{text-align:right;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);}
+  .ms-vol b{display:block;font-family:'Jost',monospace;font-size:22px;letter-spacing:0;color:var(--volt);}
+  .ms-vol.low b{color:var(--peach);}
+  .ms-sec{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--flare);font-weight:600;margin:14px 0 4px;}
+  .ms-row{width:100%;display:grid;grid-template-columns:1fr auto;grid-template-areas:"nm go" "meta go";gap:1px 10px;align-items:center;text-align:left;background:none;border:none;border-bottom:1px solid var(--edge);padding:11px 2px;cursor:pointer;font-family:'Jost';}
+  .ms-row:active{background:rgba(210,128,154,.07);}
+  .ms-nm{grid-area:nm;font-size:14.5px;font-weight:600;color:var(--paper);}
+  .ms-nm b{color:var(--volt);font-weight:600;}
+  .ms-meta{grid-area:meta;font-size:11.5px;color:var(--dim);}
+  .ms-go{grid-area:go;color:var(--flare);font-size:20px;}
+  .ms-empty{font-size:13px;color:var(--dim);padding:14px 2px;}
+  .ms-close{width:100%;margin-top:14px;background:none;border:1px solid var(--edge);color:var(--steel);border-radius:12px;padding:12px;font-family:'Jost';font-size:14px;font-weight:600;cursor:pointer;}
+  .hsec{margin-top:24px;padding-top:16px;border-top:1px solid var(--edge);}
+  .hsec-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:none;border:none;padding:0;cursor:pointer;font-family:'Jost';text-align:left;}
+  .hsec-sum{display:block;font-family:'Jost',monospace;font-size:12.5px;color:var(--steel);margin-top:3px;}
+  .hsec-head .chev{color:var(--dim);font-size:12px;transition:transform .2s;}
+  .hsec.open .hsec-head .chev{transform:rotate(180deg);}
+  .hsec-body{display:none;}
+  .hsec.open .hsec-body{display:block;}
   .day{background:var(--grad-tile);border:1px solid rgba(60,100,150,.5);border-radius:11px;padding:10px 3px;cursor:pointer;text-align:center;transition:.15s;box-shadow:var(--shadow-tile), var(--hi);}
   .day .n{font-family:'Jost',monospace;font-size:10px;color:var(--dim);letter-spacing:.1em;}
   .day .t{font-size:12px;font-weight:700;margin-top:2px;}
@@ -656,7 +692,7 @@
 
   <div class="foot">
     A recomp is slow on the scale and visible everywhere else. The log, your lifts and the weekly photo are how you'll see it happening.
-    <div style="margin-top:14px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--steel);">build 26 · for you</div>
+    <div style="margin-top:14px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--steel);">build 27 · muscle links</div>
   </div>
 </div>
 
@@ -1201,7 +1237,7 @@ function autoHeadHTML(p,list){
   }
   return `<div class="autohead">
     <div class="ah-top"><span class="eyebrow">From your last 7 days</span><button id="autoNew">↻ New mix</button></div>
-    <div class="ah-txt">Going after ${p.focus.slice(0,5).map(k=>`<b>${MUSCLES[k]}</b> <span class="ah-n">${fmt(p.week[k]||0)}</span>`).join(' · ')}</div>
+    <div class="ah-txt">Going after ${p.focus.slice(0,5).map(k=>`<b class="mtap" data-m="${k}">${MUSCLES[k]}</b> <span class="ah-n">${fmt(p.week[k]||0)}</span>`).join(' · ')}</div>
     ${p.resting.length?`<div class="ah-sub">Resting — hit hard in the last 2 days: ${p.resting.map(k=>MUSCLES[k]).join(', ')}</div>`:''}
     <div class="ah-sub">${list.length} lifts · about ${sets} sets. Numbers are sets this week.</div>
   </div>`;
@@ -1298,8 +1334,8 @@ function musLabel(k){ return k==='chest' ? 'Chest' : (MUSCLES[k]||k); }
 function musInnerHTML(e){
   const r=exMuscles(e); if(!r||(!r.prim.length&&!r.sec.length)) return '';
   let out='';
-  if(r.prim.length) out+='<span class="mlbl">primary</span>'+r.prim.map(k=>`<span class="mt prim">${musLabel(k)}</span>`).join('');
-  if(r.sec.length)  out+='<span class="mlbl">also</span>'+r.sec.map(k=>`<span class="mt sec">${musLabel(k)}</span>`).join('');
+  if(r.prim.length) out+='<span class="mlbl">primary</span>'+r.prim.map(k=>`<span class="mt prim" data-m="${k}">${musLabel(k)}</span>`).join('');
+  if(r.sec.length)  out+='<span class="mlbl">also</span>'+r.sec.map(k=>`<span class="mt sec" data-m="${k}">${musLabel(k)}</span>`).join('');
   return out;
 }
 /* ---- exercise tags: compound vs isolation, rep range, planned sets ---- */
@@ -1950,6 +1986,7 @@ function sessionTime(s){
   }
   return s.at||'';
 }
+let histOpen=false;   // session history starts collapsed so the Log page stays short
 function renderHistory(){
   const el=document.getElementById('history');
   renderWorkoutDays();
@@ -1990,7 +2027,14 @@ function renderHistory(){
       <div class="sessbody">${s.entries.map(e=>`<div class="er"><span class="en">${e.nm}</span><span class="ev">${setStr(e.sets,true)}</span></div>`).join('')}</div>
     </div>`;
   });
-  el.innerHTML=out;
+  const lastLbl=new Date(...list[0].date.split('-').map((n,i)=>i===1?n-1:+n)).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  el.innerHTML=`<div class="hsec ${histOpen?'open':''}">
+      <button class="hsec-head" id="hsecHead"><span><span class="eyebrow" style="margin:0">Session history</span>
+        <span class="hsec-sum">${list.length} session${list.length===1?'':'s'} · last ${lastLbl} · ${dayLabel(list[0].day)}</span></span><span class="chev">▾</span></button>
+      <div class="hsec-body">${out}</div></div>`;
+  document.getElementById('hsecHead').addEventListener('click',()=>{
+    histOpen=!histOpen; el.querySelector('.hsec').classList.toggle('open',histOpen);
+  });
   el.querySelectorAll('.sh').forEach(h=>h.addEventListener('click',()=>{
     const k=h.dataset.toggle;
     sessOpen[k]=!sessOpen[k];
@@ -2126,14 +2170,14 @@ function muscleVolume(days){
 function renderMuscles(){
   const el=document.getElementById('muscleBars'); if(!el) return;
   const {totals,untagged}=muscleVolume(7);
-  const rows=Object.keys(MUSCLES).map(k=>({label:MUSCLES[k],v:totals[k]||0})).sort((a,b)=>b.v-a.v);
+  const rows=Object.keys(MUSCLES).map(k=>({k,label:MUSCLES[k],v:totals[k]||0})).sort((a,b)=>b.v-a.v);
   const max=Math.max(12,...rows.map(r=>r.v));
   const LOW=6;
   el.innerHTML=rows.map(r=>{
     const cls = r.v===0?'zero':(r.v<LOW?'low':'');
     const w=Math.min(100,r.v/max*100);
     const val=Number.isInteger(r.v)?r.v:r.v.toFixed(1);
-    return `<div class="mrow ${cls}"><span class="mn">${r.label}</span><span class="mbar"><i style="width:${w}%"></i></span><span class="mv">${val}</span></div>`;
+    return `<div class="mrow ${cls}" data-m="${r.k}"><span class="mn">${r.label}</span><span class="mbar"><i style="width:${w}%"></i></span><span class="mv">${val}</span></div>`;
   }).join('');
   const note=document.getElementById('muscleNote'); if(!note) return;
   const lows=rows.filter(r=>r.v<LOW).map(r=>r.label);
@@ -2163,7 +2207,7 @@ function renderGaps(totals){
       ? lifts.map(nm=>`<a class="glink" data-nm="${nm.replace(/"/g,'&quot;')}">${nm}</a>`).join(' · ')
       : 'no lift mapped for this yet';
     const val=Number.isInteger(m.v)?m.v:m.v.toFixed(1);
-    return `<div class="gaprow"><span class="gi">${i+1}</span><div class="gbody"><div class="gm">${m.label}<span class="gv">${val} set${m.v===1?'':'s'}</span></div><div class="gx">${ex}</div></div></div>`;
+    return `<div class="gaprow"><span class="gi">${i+1}</span><div class="gbody"><div class="gm"><span class="mtap" data-m="${m.k}">${m.label}</span><span class="gv">${val} set${m.v===1?'':'s'}</span></div><div class="gx">${ex}</div></div></div>`;
   }).join('');
   box.innerHTML=`<div class="gaps"><div class="gh">Fill the gaps · worst first · tap a lift to jump to it</div>${rows}</div>`;
   box.querySelectorAll('.glink').forEach(a=>a.addEventListener('click',()=>goToExercise(a.dataset.nm)));
@@ -2357,6 +2401,62 @@ function tickClock(){
     n.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
 }
 setInterval(tickClock,30000);
+
+/* ===== tap any muscle name → the lifts in your program that train it ===== */
+function liftsFor(k){
+  const prim=[], sec=[], seen=new Set();
+  (S.workouts||[]).forEach(d=>(d.ex||[]).forEach(e=>{
+    const key=(e.nm||'').trim().toLowerCase(); if(!key||seen.has(key)) return; seen.add(key);
+    const opts = e.v ? e.v.filter(o=>o!=='Left'&&o!=='Right') : [null];
+    let pv=undefined, isSec=false;
+    (opts.length?opts:[null]).forEach(v=>{
+      const m=musFor(e,v); if(!m) return;
+      if(pv===undefined && m.m.includes(k)) pv=v;
+      if(m.s.includes(k)) isSec=true;
+    });
+    const row={d:d.id,e,v:pv===undefined?null:pv};
+    if(pv!==undefined) prim.push(row); else if(isSec) sec.push(row);
+  }));
+  // kinder-on-the-back lifts first while back mode is on
+  const backOn=!!(S.settings&&S.settings.backMode);
+  const rank=r=>(backOn && r.e.kind==='compound' && !isMachine(r.e)) ? 1 : 0;
+  prim.sort((a,b)=>rank(a)-rank(b)); sec.sort((a,b)=>rank(a)-rank(b));
+  return {prim,sec};
+}
+function openMuscle(k){
+  if(!MUSCLES[k]) return;
+  let sh=document.getElementById('msheet');
+  if(!sh){
+    sh=document.createElement('div'); sh.id='msheet';
+    sh.innerHTML='<div class="ms-back"></div><div class="ms-panel" role="dialog" aria-modal="true"><div class="ms-grab"></div><div class="ms-body"></div></div>';
+    document.body.appendChild(sh);
+    sh.querySelector('.ms-back').addEventListener('click',closeMuscle);
+  }
+  const {prim,sec}=liftsFor(k), v=muscleVolume(7).totals[k]||0;
+  const vv=Number.isInteger(v)?v:v.toFixed(1);
+  const row=r=>`<button class="ms-row" data-d="${r.d}" data-id="${r.e.id}" data-v="${r.v==null?'':r.v}">
+      <span class="ms-nm">${r.e.nm}${r.v?` <b>· ${r.v}</b>`:''}</span>
+      <span class="ms-meta">${dayLabel(r.d)} · ${r.e.kind}${(S.settings&&S.settings.backMode&&r.e.kind==='compound')?' · light only':''}</span>
+      <span class="ms-go">›</span></button>`;
+  sh.querySelector('.ms-body').innerHTML=`
+    <div class="ms-head"><div><div class="eyebrow" style="margin:0">Lifts for</div><div class="ms-title">${MUSCLES[k]}</div></div>
+      <div class="ms-vol ${v<6?'low':''}"><b>${vv}</b>sets this week</div></div>
+    ${prim.length?`<div class="ms-sec">Main mover</div>${prim.map(row).join('')}`:'<div class="ms-empty">No lift in your program trains this as a main muscle yet — add one in Edit.</div>'}
+    ${sec.length?`<div class="ms-sec">Also works it</div>${sec.map(row).join('')}`:''}
+    <button class="ms-close">Close</button>`;
+  sh.querySelector('.ms-close').addEventListener('click',closeMuscle);
+  sh.querySelectorAll('.ms-row').forEach(b=>b.addEventListener('click',()=>{
+    if(b.dataset.v) sel[b.dataset.id]=b.dataset.v;   // land on the variation that hits this muscle
+    closeMuscle(); goToEx(b.dataset.d,b.dataset.id);
+  }));
+  sh.classList.add('show'); document.body.classList.add('noscroll');
+}
+function closeMuscle(){ const sh=document.getElementById('msheet'); if(sh) sh.classList.remove('show'); document.body.classList.remove('noscroll'); }
+document.addEventListener('click',ev=>{
+  const t=ev.target.closest('[data-m]'); if(!t) return;
+  ev.stopPropagation(); openMuscle(t.dataset.m);
+},true);
+document.addEventListener('keydown',ev=>{ if(ev.key==='Escape') closeMuscle(); });
 
 /* ===== BACKUP / RESTORE ===== */
 function flashMsg(txt){ const m=document.getElementById('bkMsg'); m.textContent=txt; m.classList.add('show'); setTimeout(()=>m.classList.remove('show'),2200); }
