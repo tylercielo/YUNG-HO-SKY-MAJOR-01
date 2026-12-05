@@ -209,6 +209,7 @@
   .autohead .ah-txt b{font-weight:600;}
   .autohead .ah-n{font-family:'Jost',monospace;font-size:11.5px;color:var(--flare);font-weight:700;}
   .ex .pres .avar{color:var(--volt);font-weight:700;}
+  .stnm .stleg{font-style:normal;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:500;white-space:nowrap;}
   .autohead .ah-sub{font-size:11.5px;color:var(--dim);margin-top:4px;line-height:1.4;}
   [data-m]{cursor:pointer;}
   .exmus .mt[data-m]:active,.mtap:active{opacity:.6;}
@@ -692,7 +693,7 @@
 
   <div class="foot">
     A recomp is slow on the scale and visible everywhere else. The log, your lifts and the weekly photo are how you'll see it happening.
-    <div style="margin-top:14px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--steel);">build 27 · muscle links</div>
+    <div style="margin-top:14px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--steel);">build 28 · fly split</div>
   </div>
 </div>
 
@@ -753,6 +754,25 @@ function patchExerciseOptions(){
       e.cue='Pick the region. Upper = low pulleys, fly up (clavicular — the low-to-high that lit you up). Mid = flat. Lower = high pulleys, fly down. Chase the stretch at the bottom.';
     }
   }));
+  // build 28: split the region-toggle Cable fly into three exercises, in its spot on each day.
+  // Runs once. Old logged sets keep their own name ("Cable fly") and stay as a legacy history line — never split or merged.
+  if(!S.flySplit){
+    const ids=new Set(); (S.workouts||[]).forEach(d=>(d.ex||[]).forEach(e=>e&&ids.add(e.id)));
+    const fresh=base=>{ let id=base, n=2; while(ids.has(id)) id=base+'_'+(n++); ids.add(id); return id; };
+    (S.workouts||[]).forEach(d=>{
+      const ex=d.ex||[];
+      const i=ex.findIndex(e=>e && (e.nm||'').trim().toLowerCase()==='cable fly');
+      if(i<0) return;
+      const old=ex[i];
+      const carry=x=>{ ['kind','nsets','lo','hi','mach','ea'].forEach(k=>{ if(old[k]!==undefined) x[k]=old[k]; }); return x; };
+      ex.splice(i,1,
+        carry({id:fresh(old.id+'u'),nm:'Cable fly – upper (low-to-high)',pr:old.pr||'3 × 12–15',cue:'Upper chest (clavicular). Pulleys low, fly up and in toward your chin — the low-to-high that lit you up. Chase the stretch at the bottom.'}),
+        carry({id:fresh(old.id+'m'),nm:'Cable fly – mid',pr:old.pr||'3 × 12–15',cue:'Mid chest. Pulleys at about shoulder height, hug straight across and squeeze. Chase the stretch at the back.'}),
+        carry({id:fresh(old.id+'l'),nm:'Cable fly – lower (high-to-low)',pr:old.pr||'3 × 12–15',cue:'Lower chest. Pulleys high, fly down and in toward your hips. Chase the stretch at the top.'}));
+    });
+    if(S.autoPlan) delete S.autoPlan;   // today's For-you plan may point at the old one — rebuild it
+    S.flySplit=true;
+  }
   // add the extra tricep work to Push, after the overhead extension
   const push=(S.workouts||[]).find(d=>d.id==='push');
   if(push && Array.isArray(push.ex)){
@@ -1080,7 +1100,9 @@ const DEFAULT_W=[
   {id:'p3',nm:'Seated dumbbell shoulder press',pr:'3 × 8–12',cue:'Press without arching. Stop just short of locking out.'},
   {id:'p9',nm:'Landmine press',pr:'3 × 8–12',v:['Both','Left','Right'],cue:'Bar in the landmine, press up and slightly forward at an angle. Front delts drive it, upper chest and triceps assist — a shoulder-friendly press with no bar path pinning your shoulders. Toggle Both for two hands, or Left/Right for single-arm (each side = half a set).'},
   {id:'p4',nm:'Cable lateral raise',pr:'4 × 12–20',v:['Lat','Front','Rear'],cue:'Side delts are the width in the taper. Light, slow, high reps, no swing.'},
-  {id:'p5',nm:'Cable fly',pr:'3 × 12–15',v:['Upper','Mid','Lower'],cue:'Pick the region. Upper = low pulleys, fly up (clavicular — the low-to-high that lit you up). Mid = flat. Lower = high pulleys, fly down. Chase the stretch at the bottom.'},
+  {id:'p5u',nm:'Cable fly – upper (low-to-high)',pr:'3 × 12–15',cue:'Upper chest (clavicular). Pulleys low, fly up and in toward your chin — the low-to-high that lit you up. Chase the stretch at the bottom.'},
+  {id:'p5m',nm:'Cable fly – mid',pr:'3 × 12–15',cue:'Mid chest. Pulleys at about shoulder height, hug straight across and squeeze. Chase the stretch at the back.'},
+  {id:'p5l',nm:'Cable fly – lower (high-to-low)',pr:'3 × 12–15',cue:'Lower chest. Pulleys high, fly down and in toward your hips. Chase the stretch at the top.'},
   {id:'p6',nm:'Overhead triceps extension',pr:'3 × 10–15',cue:'Long head — the biggest of the three heads — grows most with the arm overhead in the stretched position. Full stretch at the bottom, elbows tucked.'},
   {id:'p7',nm:'Close-grip bench press',pr:'3 × 6–10',cue:'Tricep-first compound. Hands ~shoulder-width, elbows tucked close to your ribs, drive with the triceps. Lets you overload all three heads with real weight.'},
   {id:'p8',nm:'Tricep pushdown',pr:'3 × 10–15',cue:'Lateral head — the horseshoe. Elbows pinned to your sides, full lockout, control the way up. Rope for the squeeze, straight bar for heavier loading.'}]},
@@ -2064,6 +2086,9 @@ const EX_MUSCLES={
   'landmine press':{m:['frontDelts'],s:['chestUpper','triceps']}, 'landmine shoulder press':{m:['frontDelts'],s:['chestUpper','triceps']}, 'half-kneeling landmine press':{m:['frontDelts'],s:['chestUpper','triceps']}, 'kneeling landmine press':{m:['frontDelts'],s:['chestUpper','triceps']}, 'one-arm landmine press':{m:['frontDelts'],s:['chestUpper','triceps']}, 'single-arm landmine press':{m:['frontDelts'],s:['chestUpper','triceps']}, 'landmine chest press':{m:['frontDelts'],s:['chestUpper','triceps']},
   'cable lateral raise':{m:['sideDelts'],s:[]},
   'cable fly':{m:['chest'],s:[]},
+  'cable fly – upper (low-to-high)':{m:['chestUpper'],s:[]},
+  'cable fly – mid':{m:['chestMid'],s:[]},
+  'cable fly – lower (high-to-low)':{m:['chestLower'],s:[]},
   'overhead triceps extension':{m:['triceps'],s:[]},
   'close-grip bench press':{m:['triceps'],s:['chest','frontDelts']}, 'close grip bench press':{m:['triceps'],s:['chest','frontDelts']}, 'close-grip bench':{m:['triceps'],s:['chest','frontDelts']}, 'close grip bench':{m:['triceps'],s:['chest','frontDelts']}, 'jm press':{m:['triceps'],s:['chest']},
   'tricep pushdown':{m:['triceps'],s:[]}, 'triceps pushdown':{m:['triceps'],s:[]}, 'pushdown':{m:['triceps'],s:[]}, 'rope pushdown':{m:['triceps'],s:[]}, 'cable pushdown':{m:['triceps'],s:[]}, 'skull crusher':{m:['triceps'],s:[]}, 'skullcrusher':{m:['triceps'],s:[]}, 'tricep dip':{m:['triceps'],s:['chest']}, 'triceps dip':{m:['triceps'],s:['chest']},
@@ -2298,7 +2323,7 @@ function renderStrength(){
     const months=r.pts.map(p=>`<span>${monthLabel(p.m)} <b>${Math.round(p.v)}</b></span>`).join('');
     return `<div class="strow ${open?'open':''}" data-nm="${r.nm.replace(/"/g,'&quot;')}">
       <div class="sthead">
-        <span class="stnm">${r.nm}</span>
+        <span class="stnm">${r.nm}${S.flySplit && r.nm.toLowerCase()==='cable fly' ? ' <em class="stleg">legacy</em>' : ''}</span>
         <span class="ste1">${Math.round(r.latest.v)} <em>est</em></span>
         <span class="stbadge ${r.cls}">${r.badge}</span>
         <span class="chev">▾</span>
