@@ -693,7 +693,7 @@
 
   <div class="foot">
     A recomp is slow on the scale and visible everywhere else. The log, your lifts and the weekly photo are how you'll see it happening.
-    <div style="margin-top:14px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--steel);">build 28 · fly split</div>
+    <div style="margin-top:14px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--steel);">build 29 · iso presses</div>
   </div>
 </div>
 
@@ -772,6 +772,25 @@ function patchExerciseOptions(){
     });
     if(S.autoPlan) delete S.autoPlan;   // today's For-you plan may point at the old one — rebuild it
     S.flySplit=true;
+  }
+  // build 29: Hammer Strength incline + wide chest press as their own lifts (own weights, own 1RM). Runs once, so deleting one later sticks.
+  if(!S.isoPress29){
+    const pd=(S.workouts||[]).find(d=>d.id==='push') || (S.workouts||[])[0];
+    if(pd && Array.isArray(pd.ex)){
+      const ids=new Set(); (S.workouts||[]).forEach(d=>(d.ex||[]).forEach(e=>e&&ids.add(e.id)));
+      const fresh=base=>{ let id=base, n=2; while(ids.has(id)) id=base+'_'+(n++); ids.add(id); return id; };
+      const has=nm=>(S.workouts||[]).some(d=>(d.ex||[]).some(e=>(e.nm||'').trim().toLowerCase()===nm));
+      const add=[];
+      if(!has('iso-lateral incline press')) add.push({id:fresh('p11'),nm:'Iso-lateral incline press',pr:'3 × 8–12',cue:'Hammer Strength incline, independent arms — upper chest (clavicular), front delts assist. Set the seat so the handles start around upper-chest height. Drive up and slightly in, control the stretch back.'});
+      if(!has('iso-lateral wide chest press')) add.push({id:fresh('p12'),nm:'Iso-lateral wide chest press',pr:'3 × 8–12',cue:'Hammer Strength wide press — the wider, flared path puts more of the work on the chest and less on the triceps. Shoulder blades pinned back, drive out and together, control the stretch.'});
+      if(add.length){
+        let at=pd.ex.findIndex(e=>(e.nm||'').trim().toLowerCase()==='iso-lateral chest press');
+        if(at<0) at=pd.ex.findIndex(e=>(e.nm||'').trim().toLowerCase()==='barbell bench');
+        pd.ex.splice(at>=0?at+1:pd.ex.length,0,...add);
+      }
+    }
+    if(S.autoPlan) delete S.autoPlan;
+    S.isoPress29=true;
   }
   // add the extra tricep work to Push, after the overhead extension
   const push=(S.workouts||[]).find(d=>d.id==='push');
@@ -1097,6 +1116,8 @@ const DEFAULT_W=[
   {id:'p1',nm:'Dumbbell press',pr:'4 × 6–10',v:['Incline','Flat'],cue:'Toggle incline or flat. Incline (~30°, not steeper or it becomes a shoulder press) biases upper chest; flat hits it all. Elbows about 45° from your ribs, control the stretch at the bottom.'},
   {id:'p2',nm:'Barbell bench',pr:'3 × 6–10',v:['Flat','Incline'],cue:'Toggle flat or incline. Elbows about 45° from your ribs, bar to lower chest on flat, upper chest on incline. Controlled, full range.'},
   {id:'p10',nm:'Iso-lateral chest press',pr:'3 × 8–12',v:['Incline','Flat','Decline'],cue:'Plate-loaded Hammer Strength press, independent arms. Pick the station you\'re on — Incline = upper chest, Flat = mid, Decline = lower. The fixed path lets you push close to failure safely; drive all the way out and control the stretch back.'},
+  {id:'p11',nm:'Iso-lateral incline press',pr:'3 × 8–12',cue:'Hammer Strength incline, independent arms — upper chest (clavicular), front delts assist. Set the seat so the handles start around upper-chest height. Drive up and slightly in, control the stretch back.'},
+  {id:'p12',nm:'Iso-lateral wide chest press',pr:'3 × 8–12',cue:'Hammer Strength wide press — the wider, flared path puts more of the work on the chest and less on the triceps. Shoulder blades pinned back, drive out and together, control the stretch.'},
   {id:'p3',nm:'Seated dumbbell shoulder press',pr:'3 × 8–12',cue:'Press without arching. Stop just short of locking out.'},
   {id:'p9',nm:'Landmine press',pr:'3 × 8–12',v:['Both','Left','Right'],cue:'Bar in the landmine, press up and slightly forward at an angle. Front delts drive it, upper chest and triceps assist — a shoulder-friendly press with no bar path pinning your shoulders. Toggle Both for two hands, or Left/Right for single-arm (each side = half a set).'},
   {id:'p4',nm:'Cable lateral raise',pr:'4 × 12–20',v:['Lat','Front','Rear'],cue:'Side delts are the width in the taper. Light, slow, high reps, no swing.'},
@@ -2081,7 +2102,7 @@ const EX_MUSCLES={
   'flat barbell bench':{m:['chest'],s:['frontDelts','triceps']},
   'dumbbell press':{m:['chest'],s:['frontDelts','triceps']},
   'barbell bench':{m:['chest'],s:['frontDelts','triceps']},
-  'iso-lateral chest press':{m:['chest'],s:['frontDelts','triceps']}, 'iso lateral chest press':{m:['chest'],s:['frontDelts','triceps']}, 'iso-lateral press':{m:['chest'],s:['frontDelts','triceps']}, 'iso chest press':{m:['chest'],s:['frontDelts','triceps']}, 'iso press':{m:['chest'],s:['frontDelts','triceps']}, 'iso-lateral decline press':{m:['chest'],s:['frontDelts','triceps']}, 'iso-lateral incline press':{m:['chest'],s:['frontDelts','triceps']}, 'hammer strength chest press':{m:['chest'],s:['frontDelts','triceps']}, 'plate loaded chest press':{m:['chest'],s:['frontDelts','triceps']},
+  'iso-lateral chest press':{m:['chest'],s:['frontDelts','triceps']}, 'iso lateral chest press':{m:['chest'],s:['frontDelts','triceps']}, 'iso-lateral press':{m:['chest'],s:['frontDelts','triceps']}, 'iso chest press':{m:['chest'],s:['frontDelts','triceps']}, 'iso press':{m:['chest'],s:['frontDelts','triceps']}, 'iso-lateral decline press':{m:['chest'],s:['frontDelts','triceps']}, 'iso-lateral incline press':{m:['chestUpper'],s:['frontDelts','triceps']}, 'iso lateral incline press':{m:['chestUpper'],s:['frontDelts','triceps']}, 'iso-lateral wide chest press':{m:['chestMid'],s:['frontDelts','triceps']}, 'iso lateral wide chest press':{m:['chestMid'],s:['frontDelts','triceps']}, 'iso-lateral wide chest':{m:['chestMid'],s:['frontDelts','triceps']}, 'hammer strength chest press':{m:['chest'],s:['frontDelts','triceps']}, 'plate loaded chest press':{m:['chest'],s:['frontDelts','triceps']},
   'seated dumbbell shoulder press':{m:['frontDelts'],s:['sideDelts','triceps']},
   'landmine press':{m:['frontDelts'],s:['chestUpper','triceps']}, 'landmine shoulder press':{m:['frontDelts'],s:['chestUpper','triceps']}, 'half-kneeling landmine press':{m:['frontDelts'],s:['chestUpper','triceps']}, 'kneeling landmine press':{m:['frontDelts'],s:['chestUpper','triceps']}, 'one-arm landmine press':{m:['frontDelts'],s:['chestUpper','triceps']}, 'single-arm landmine press':{m:['frontDelts'],s:['chestUpper','triceps']}, 'landmine chest press':{m:['frontDelts'],s:['chestUpper','triceps']},
   'cable lateral raise':{m:['sideDelts'],s:[]},
